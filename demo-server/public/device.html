@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Device Authorization</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+            text-align: center;
+        }
+        .container {
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 30px;
+            background-color: #f9f9f9;
+        }
+        .qr-container {
+            margin: 20px 0;
+        }
+        .verification-code {
+            font-size: 24px;
+            font-weight: bold;
+            letter-spacing: 5px;
+            margin: 20px 0;
+            color: #333;
+        }
+        .instructions {
+            margin: 20px 0;
+            color: #666;
+        }
+        .btn {
+            background-color: #007bff;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px;
+        }
+        .btn:hover {
+            background-color: #0056b3;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Device Authorization</h1>
+        <div class="instructions">
+            <p>To authorize this device:</p>
+            <ol>
+                <li>Open your phone's camera or QR code scanner</li>
+                <li>Scan the QR code below</li>
+                <li>Or visit: <strong>https://demo-oauth.example.com/activate</strong></li>
+                <li>Enter the verification code shown below</li>
+            </ol>
+        </div>
+        
+        <div class="verification-code" id="verificationCode">XXXX-XXXX</div>
+        
+        <div class="qr-container" id="qrContainer">
+            <!-- QR code will be generated here -->
+        </div>
+        
+        <button class="btn" onclick="checkAuthorization()">Check Authorization Status</button>
+        <button class="btn" onclick="cancelAuthorization()">Cancel</button>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+    <script>
+        // Get device_code from URL parameters
+        const urlParams = new URLSearchParams(window.location.search);
+        const deviceCode = urlParams.get('device_code');
+        const userCode = urlParams.get('user_code');
+        const verificationUri = urlParams.get('verification_uri');
+        
+        if (userCode) {
+            document.getElementById('verificationCode').textContent = userCode;
+        }
+        
+        if (verificationUri && deviceCode) {
+            // Generate QR code with the activation URL including device code
+            const activationUrl = `${verificationUri}?device_code=${deviceCode}`;
+            QRCode.toCanvas(document.getElementById('qrContainer'), activationUrl, 
+                { width: 200, height: 200 },
+                function (error) {
+                    if (error) console.error(error);
+                }
+            );
+        }
+        
+        async function checkAuthorization() {
+            if (!deviceCode) return;
+            
+            try {
+                const response = await fetch('/token', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: new URLSearchParams({
+                        'grant_type': 'urn:ietf:params:oauth:grant-type:device_code',
+                        'device_code': deviceCode,
+                        'client_id': 'openclaw-demo-client'
+                    })
+                });
+                
+                const data = await response.json();
+                if (response.ok) {
+                    alert('Authorization successful! You can close this window.');
+                    // Redirect or close window
+                    window.close();
+                } else {
+                    if (data.error === 'authorization_pending') {
+                        alert('Still waiting for authorization...');
+                    } else if (data.error === 'slow_down') {
+                        alert('Please wait before checking again...');
+                    } else {
+                        alert('Authorization failed: ' + data.error_description);
+                    }
+                }
+            } catch (error) {
+                console.error('Error checking authorization:', error);
+                alert('Error checking authorization status');
+            }
+        }
+        
+        function cancelAuthorization() {
+            if (confirm('Are you sure you want to cancel authorization?')) {
+                window.close();
+            }
+        }
+    </script>
+</body>
+</html>

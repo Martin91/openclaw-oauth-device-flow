@@ -1,0 +1,22 @@
+{
+  "oauthServer": {
+    "tokenUrl": "http://localhost:3000/oauth/token",
+    "deviceAuthUrl": "http://localhost:3000/oauth/device/auth",
+    "clientId": "openclaw-demo-client",
+    "clientSecret": "demo-secret-12345",
+    "scopes": ["read", "write", "profile"]
+  },
+  "qrCode": {
+    "size": 300,
+    "margin": 2,
+    "errorCorrectionLevel": "M"
+  },
+  "polling": {
+    "intervalMs": 5000,
+    "maxAttempts": 60
+  },
+  "dpop": {
+    "enabled": true,
+    "keyLength": 2048
+  }
+}
